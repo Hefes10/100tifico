@@ -32,7 +32,9 @@ module.exports = {
     ),
     new CopyWebpackPlugin({
       patterns: [
-        { from: './src/styles/styles.css', to: '' }
+        // webpack >= 5.10x minimiza también los .css por defecto; se marca como
+        // ya minimizado para que el archivo se copie tal cual.
+        { from: './src/styles/styles.css', to: '', info: { minimized: true } }
       ]
     })
   ]
