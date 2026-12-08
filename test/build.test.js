@@ -1,39 +1,45 @@
-'use strict';
-
-const { describe, it, before } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { execSync } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
-const dist = path.join(root, 'dist');
-const expected = ['main.js', 'index.html', 'styles.css'].map((f) => path.join(dist, f));
+let tmpDir;
+let result;
 
-describe('build de producción', () => {
-  before(() => {
-    for (const file of expected) fs.rmSync(file, { force: true });
+before(() => {
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cientifico-build-'));
+  result = spawnSync('npm', ['run', 'build', '--', '--output-path', tmpDir], {
+    cwd: root,
+    encoding: 'utf8',
+    shell: process.platform === 'win32'
   });
+}, { timeout: 120000 });
 
-  it('npm run build termina con código 0', () => {
-    try {
-      execSync('npm run build', { cwd: root, stdio: 'pipe', timeout: 180000 });
-    } catch (err) {
-      assert.fail(
-        `npm run build falló\nstdout: ${err.stdout}\nstderr: ${err.stderr}`
-      );
-    }
-  });
+after(() => {
+  if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
+});
 
-  it('el build genera main.js, index.html y styles.css en dist', () => {
-    for (const file of expected) {
-      assert.ok(fs.existsSync(file), `falta ${file}`);
-      assert.ok(fs.statSync(file).size > 0, `${file} está vacío`);
-    }
-  });
+test('npm run build termina con código 0', { timeout: 120000 }, () => {
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
 
-  it('index.html referencia main.js', () => {
-    const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
-    assert.ok(html.includes('main.js'));
-  });
+test('copia styles.css a la salida del build', { timeout: 120000 }, () => {
+  const out = path.join(tmpDir, 'styles.css');
+  assert.equal(fs.existsSync(out), true);
+  assert.equal(
+    fs.readFileSync(out, 'utf8'),
+    fs.readFileSync(path.join(root, 'src', 'styles', 'styles.css'), 'utf8')
+  );
+});
+
+test('genera index.html y main.js', { timeout: 120000 }, () => {
+  assert.equal(fs.existsSync(path.join(tmpDir, 'main.js')), true);
+  const htmlPath = path.join(tmpDir, 'index.html');
+  assert.equal(fs.existsSync(htmlPath), true);
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('styles.css'));
+  assert.ok(html.includes('main.js'));
 });
