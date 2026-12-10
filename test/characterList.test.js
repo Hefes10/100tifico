@@ -76,9 +76,11 @@ test('renderStatus lanza con un estado desconocido', () => {
 
 test('renderHomeShell arranca en carga con una región de estado en español', () => {
   const html = mod.renderHomeShell();
-  for (const s of ['role="status"', 'aria-live="polite"', 'lang="es"', 'data-home-status', 'data-home-list', 'Cargando personajes…']) {
+  for (const s of ['role="status"', 'aria-live="polite"', 'lang="es"', 'data-home-status', 'data-home-list']) {
     assert.ok(html.includes(s), s);
   }
+  assert.ok(!html.includes('Cargando'));
+  assert.ok(html.includes('data-home-status></div>'));
 });
 
 test('resolveHomeView maneja éxito, vacío y error', () => {

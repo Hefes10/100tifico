@@ -21,9 +21,9 @@ function fakeContainer() {
   return { status, list, querySelector: (sel) => sel === '[data-home-status]' ? status : sel === '[data-home-list]' ? list : null };
 }
 
-test('Home devuelve primero el estado de carga', async () => {
+test('Home monta una región de estado vacía, sin mensaje de carga', async () => {
   const html = await Home();
-  assert.ok(html.includes('Cargando personajes…'));
+  assert.ok(!html.includes('Cargando personajes…'));
   assert.ok(html.includes('role="status"'));
   assert.ok(html.includes('data-home-list'));
 });
@@ -62,4 +62,30 @@ test('afterRender muestra el mensaje de error si la API responde sin resultados'
   const c = fakeContainer();
   await Home.afterRender(c);
   assert.ok(c.status.innerHTML.includes('No se pudieron cargar los personajes.'));
+});
+
+test('afterRender publica la carga en la región ya montada y luego el resultado', async () => {
+  let release;
+  globalThis.fetch = () => new Promise((r) => { release = () => r({ json: async () => ({ results: [{ id: 1, name: 'Rick', image: 'a.jpeg' }] }) }); });
+  const c = fakeContainer();
+  const done = Home.afterRender(c);
+  assert.equal(c.status.innerHTML, '');
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(c.status.innerHTML.includes('Cargando personajes…'));
+  release();
+  await done;
+  assert.ok(c.status.innerHTML.includes('Personajes cargados.'));
+  assert.ok(!c.status.innerHTML.includes('Cargando'));
+});
+
+test('afterRender inicia la consulta recién después de publicar el indicador de carga', async () => {
+  const c = fakeContainer();
+  let statusAtFetch;
+  globalThis.fetch = async () => {
+    statusAtFetch = c.status.innerHTML;
+    return { json: async () => ({ results: [{ id: 1, name: 'Rick', image: 'a.jpeg' }] }) };
+  };
+  await Home.afterRender(c);
+  assert.ok(statusAtFetch.includes('Cargando personajes…'));
+  assert.ok(c.status.innerHTML.includes('Personajes cargados.'));
 });

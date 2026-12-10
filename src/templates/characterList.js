@@ -41,7 +41,7 @@ export function renderStatus(state) {
 }
 
 export function renderHomeShell() {
-  return `<section class="Home"><div class="Home-status" role="status" aria-live="polite" lang="es" data-home-status>${renderStatus('loading')}</div><div class="Home-list" data-home-list></div></section>`;
+  return `<section class="Home"><div class="Home-status" role="status" aria-live="polite" lang="es" data-home-status></div><div class="Home-list" data-home-list></div></section>`;
 }
 
 export function resolveHomeView(data) {
