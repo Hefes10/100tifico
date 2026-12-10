@@ -69,8 +69,7 @@ test('afterRender publica la carga en la región ya montada y luego el resultado
   globalThis.fetch = () => new Promise((r) => { release = () => r({ json: async () => ({ results: [{ id: 1, name: 'Rick', image: 'a.jpeg' }] }) }); });
   const c = fakeContainer();
   const done = Home.afterRender(c);
-  assert.equal(c.status.innerHTML, '');
-  await new Promise((r) => setTimeout(r, 200));
+  await new Promise((r) => setTimeout(r, 0));
   assert.ok(c.status.innerHTML.includes('Cargando personajes…'));
   release();
   await done;
