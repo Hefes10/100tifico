@@ -4,16 +4,19 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 let Home;
+let clearCache;
 const originalFetch = globalThis.fetch;
 const originalLog = console.log;
 
 before(async () => {
   Home = (await import(pathToFileURL(path.join(__dirname, '..', 'src', 'pages', 'Home.js')).href)).default;
+  clearCache = (await import(pathToFileURL(path.join(__dirname, '..', 'src', 'utils', 'getData.js')).href)).clearCache;
 });
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
   console.log = originalLog;
+  clearCache();
 });
 
 function fakeContainer() {
