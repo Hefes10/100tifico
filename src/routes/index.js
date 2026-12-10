@@ -20,6 +20,9 @@ const router = async () => {
     let route = await resolveRoutes(hash);
     let render = routes[route] ? routes[route] : Error404;
     content.innerHTML = await render();
+    if (typeof render.afterRender === 'function') {
+        await render.afterRender(content);
+    }
 };
 
 export default router;
